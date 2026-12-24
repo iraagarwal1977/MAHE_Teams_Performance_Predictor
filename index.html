@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>MFL Predictor</title>
+<meta name="claude:search" content="A football score predictor for a women's college league. It has two pages, one for predictions and one for improvement stats. Each team has a rating out of 100. Pick two teams to see win, draw and loss chances, the most likely scores and a score grid, or see how each team has risen or fallen match by match. Add dated results and student numbers in forms, and everything updates. Also: match forecast, win probability calculator, team strength ranking.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#17191b;--ink:#b4dfbd;--acc:#5fd37e;--dim:#8bb596;--line:#333a37;--field:#242b28;--turf:#1b8049;--hot:#ff5a3c;--act:#ff8068;--up:#5fc48d;--red:#ff3b3b}
+h1,h2,.big,.who,.odds b,.rt>b,.rr,nav a[aria-current]{color:var(--acc)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,.who{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-weight:700;line-height:1.05;margin:0}
+h1{font-size:32px}h2{font-size:32px;margin-bottom:6px}p{margin:0 0 14px;max-width:68ch}
+.band{padding:36px max(5vw,16px)}.in{max-width:1080px;margin:auto}
+.band+.band{border-top:1px solid var(--line)}
+.pick{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;align-items:end;margin-top:20px}
+.big{font-size:clamp(88px,19vw,172px);text-align:center;margin:18px 0 0;font-variant-numeric:tabular-nums}
+.who{font-size:30px;text-align:center}.sub{text-align:center;margin:4px auto 20px}
+.bar{display:flex;height:22px;gap:2px}.bar i{display:block}.b1{background:#fff}.b0{background:#ffffff70}.b2{background:var(--hot)}
+.odds{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8px}.odds div:nth-child(2){text-align:center}.odds div:nth-child(3){text-align:right}.odds b{display:block;font:700 34px/1 "Barlow Condensed",sans-serif}
+label{display:block;font-size:14px;font-weight:600}
+input,select,button{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;width:100%}
+button{width:auto;cursor:pointer;font-weight:600}button.go{background:var(--acc);color:#101312;border-color:var(--acc)}
+.when{grid-column:1/-1;justify-self:center;width:min(100%,220px)}
+:focus-visible{outline:3px solid var(--hot);outline-offset:2px}
+.two{display:grid;grid-template-columns:3fr 2fr;gap:44px}
+.grid{display:grid;grid-template-columns:28px repeat(6,1fr);gap:3px;text-align:center;font-variant-numeric:tabular-nums}
+.grid span{padding:11px 0;font-size:15px}.grid .h{color:var(--dim);font-weight:600}.grid .c{border-radius:3px}
+.row{display:grid;gap:4px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.sc{grid-template-columns:52px 1fr 52px}.sc b{font:700 24px/1 "Barlow Condensed",sans-serif}.sc i,.st i{display:block;height:14px;background:var(--turf)}.sc span:last-child{text-align:right}
+.tm{grid-template-columns:1.2fr 2.2fr 1.2fr}.rt{display:grid;grid-template-columns:44px 1fr;gap:10px;align-items:center}.rt>b{font:700 34px/1 "Barlow Condensed",sans-serif}.track{position:relative;height:14px;background:color-mix(in srgb,var(--ink) 12%,transparent)}.track i{display:block;height:14px;background:var(--turf)}.track u{position:absolute;top:-4px;height:22px;width:3px;background:var(--act)}.tm b{font-size:18px}.tm small,.dim{color:var(--dim);font-size:14px}
+.st{background:var(--field)}
+.ms{grid-template-columns:1fr 70px 1fr auto auto}.ms b{font:700 24px/1 "Barlow Condensed",sans-serif;text-align:center}.ms span:first-child{text-align:right}.ms small{grid-column:1/-1;color:var(--dim);font-size:14px;text-align:center}@media(min-width:681px){.ms small{order:9}}
+form{display:grid;gap:12px;align-items:end;border:1px solid var(--line);padding:16px;border-radius:8px;margin:14px 0}
+#mf{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}.bt{display:grid;grid-template-columns:130px 160px 160px 1fr;gap:4px 12px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.bt b{align-self:center}.bt small{color:var(--dim);font-size:14px;line-height:1.35}#tf{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.err{color:var(--act);font-weight:600;min-height:24px;margin:0}
+#toast{border:1px solid var(--acc);position:fixed;left:16px;right:16px;bottom:16px;max-width:460px;margin:auto;background:var(--bg);color:var(--ink);padding:10px 16px;border-radius:8px;display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:5}#toast button{background:var(--acc);color:#000}[hidden]{display:none!important}
+header{padding:20px max(5vw,16px) 8px}header .in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 24px}header h1{font-size:clamp(44px,9vw,68px);line-height:1}.tag{color:#fff;font-weight:700;font-size:13px;letter-spacing:.04em;white-space:nowrap}.tag b{color:var(--red);font-weight:800;font-size:24px;letter-spacing:.02em}
+nav{border-bottom:1px solid var(--line)}nav .in{display:flex;gap:4px;padding:0;margin:0 max(5vw,16px)}nav a{color:var(--ink);text-decoration:none;font-weight:600;padding:12px 14px;border-bottom:4px solid transparent}nav a[aria-current]{border-color:var(--acc)}
+dialog{background:var(--bg);color:var(--ink);border:1px solid var(--acc);border-radius:8px;padding:20px;width:min(340px,calc(100vw - 32px))}dialog::backdrop{background:#000c}dialog form{border:0;padding:0;margin:0}dialog h2{font-size:28px;margin:0}#pin{margin-top:8px;font-size:24px;letter-spacing:.3em;text-align:center}.pb{display:flex;gap:10px}.pb button{flex:1}
+.flat:before,.flat:after{display:none}.map{display:grid;grid-template-columns:26px 1fr 22px 134px;height:400px;font-size:14px}.map>*{position:relative}.map .ya span{position:absolute;right:6px;transform:translateY(-50%)}.map svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.map button{position:absolute;left:0;right:0;height:24px;min-height:0;transform:translateY(-50%);padding:0 6px;border-radius:4px;background:none;font-size:15px;line-height:1;display:flex;justify-content:space-between;align-items:center;white-space:nowrap}.map button b{font-variant-numeric:tabular-nums}.map button{border-color:transparent}.map button[aria-pressed=true]{background:#fff;color:#000}.xa{position:relative;height:22px;margin:6px 156px 0 26px;font-size:14px}.xa span{position:absolute;white-space:nowrap}
+.rk{width:100%;max-width:760px;border-collapse:collapse;font-variant-numeric:tabular-nums}.rk th,.rk td{text-align:right;padding:11px 8px;border-top:1px solid var(--line)}.rk th{border:0;font-size:14px;color:var(--dim);font-weight:600}.rk th:nth-child(2),.rk td:nth-child(2){text-align:left;font-weight:600}.rk th:first-child,.rk td:first-child{width:28px;padding-left:0;text-align:left}.rk .rr{font:700 26px/1 "Barlow Condensed",sans-serif}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:36px 32px;margin-top:20px}.cards h3{font:700 24px/1.1 "Barlow Condensed",sans-serif;margin:0;display:flex;justify-content:space-between}
+.cards svg{display:block;width:100%;height:120px;margin:8px 0}.cards ul{list-style:none;margin:0;padding:0;font-size:15px}.cards li{border-top:1px solid var(--line);padding:7px 0;display:grid;grid-template-columns:1fr auto;gap:0 10px}.cards li small{color:var(--dim);font-size:14px;grid-column:1/-1}.cards li b{font-variant-numeric:tabular-nums}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:20px 28px;padding:0 0 0 20px;margin:12px 0 0}.how li::marker{font-weight:700}
+#tip{position:fixed;z-index:6;pointer-events:none;background:var(--bg);color:var(--ink);border:1px solid var(--acc);font-size:14px;padding:6px 10px;border-radius:6px;max-width:240px}
+@media(max-width:680px){.bt{grid-template-columns:1fr 1fr}.bt b,.bt small{grid-column:1/-1}.map{grid-template-columns:22px 1fr 14px 118px;height:360px}.map button{font-size:14px;padding:0 4px}.xa{margin:6px 132px 0 22px}.rk th,.rk td{padding:11px 4px}.two{grid-template-columns:1fr;gap:32px}.tm{grid-template-columns:1fr 1fr}#mf{grid-template-columns:2fr 1fr}#mf label[for=md]{grid-column:1/-1}#mf label[for=mb]{order:1}#mf label[for=gb]{order:2}#mf label[for=mo]{order:2;grid-column:1/-1}#mf button{order:3}#tf{grid-template-columns:1fr 1fr}.ms{grid-template-columns:1fr 50px 1fr}.ms button:nth-of-type(1){grid-column:1}.ms button:nth-of-type(2){grid-column:3}.pick{gap:8px}.pick select{padding:0 6px}}
+</style></head><body>
+<header><div class="in"><h1>MFL Predictor</h1><span class="tag">a <b>CRAIN</b> CREATION</span></div></header>
+<nav aria-label="Pages"><div class="in"><a href="#predict" id="n1">Predict a match</a><a href="#improvement" id="n2">Improvement stats</a></div></nav>
+<main id="v1">
+<section class="band"><div class="in"><h2 class="vh">Predict a match</h2>
+<div class="pick"><label for="ta">Team 1<select id="ta"></select></label><button id="swap" type="button">Swap</button><label for="tb">Team 2<select id="tb"></select></label><label for="dt" class="when">Match date<input id="dt" type="date"></label></div>
+<div id="hero" aria-live="polite"><p class="sub" style="margin-top:60px">Loading the league's results…</p></div></div></section>
+<div id="rest" hidden>
+<section class="band"><div class="in two"><div><h2>Chance of each score</h2><p class="dim" id="axis"></p><div class="grid" id="grid"></div><p class="dim" id="more" style="margin-top:10px"></p></div>
+<div><h2>Most likely scores</h2><div id="tops"></div></div></div></section>
+<section class="band"><div class="in"><h2>Team ratings</h2>
+<p>The rating is out of 100, and 50 is average. It means the share of goals the team would score against an average team, so 70 is 70 goals out of every 100. The red mark is the team's base from its talent pool, and the bar is its actual level from the games it has played, on the match date above.</p><div id="teams"></div>
+<form id="tf"><label for="nn">New team<input id="nn" maxlength="40" autocomplete="off"></label><label for="nw">Women students<input id="nw" type="number" min="1" max="100000" inputmode="numeric"></label><label for="na">Shares a pool with<select id="na"></select></label><button class="go">Add team</button></form><p class="err" id="te" role="alert"></p></div></section>
+<section class="band"><div class="in"><h2>Results</h2><p>Add each result with the date it was played. Beating what the predictor expected moves a team up, and missing it moves a team down. That feeds into the prediction for its next match. A match where a key player was missing counts half as much.</p>
+<form id="mf"><label for="md">Date played<input id="md" type="date"></label><label for="ma">Team 1<select id="ma"></select></label><label for="ga">Goals<input id="ga" type="number" min="0" max="30" inputmode="numeric"></label><label for="gb">Goals<input id="gb" type="number" min="0" max="30" inputmode="numeric"></label><label for="mb">Team 2<select id="mb"></select></label><label for="mo">Key player missing?<select id="mo"><option value="">No</option><option value="a">Yes, Team 1</option><option value="b">Yes, Team 2</option><option value="ab">Yes, both</option></select></label><button class="go" id="ms">Add result</button><button type="button" id="mc" hidden>Cancel</button></form><p class="dim" id="loc" hidden>Changes you make in this file are saved in this browser only.</p><p class="err" id="me" role="alert"></p><div id="games"></div></div></section>
+<section class="band"><div class="in"><h2>How far to trust it</h2><p id="trust"></p>
+<p>A team's base comes only from its talent pool, the number of women students. When two teams share one pool, the first picks its squad and the second is built from the players left. The talent pool is not used again after that. The games a team has played move it to its actual level, up or down by how far each result beat or missed what was expected, allowing for the opponent. A team with fewer than 3 matches gets estimated ones to fill the gap, worked out from match results only and explained on the Improvement stats page. How fast it is growing is carried forward to its next match. That is at most 30 training days, and it stops during the team's exams and vacation, which also take away part of the growth. You can change each team's break on the Improvement stats page. How much each part counts is chosen by judgement, because there are too few matches to work it out from results.</p>
+<p>It does not know about home advantage. It knows a key player was missing only if you mark the match under Results.</p></div></section>
+</div></main>
+<main id="v2" hidden><section class="band"><div class="in"><h2 id="ih">Improvement stats</h2><p id="is" style="margin:8px 0 18px">Loading the league's results…</p><div id="mp"></div></div></section>
+<section class="band"><div class="in"><h2>Match by match</h2><p>Each line is a team's rating over time, starting from its base (the thin flat line). It jumps when a result beats or misses what was expected, then slopes until the next match. Results of teams it has played shift it too. The shaded part is the team's own break. The big number is the rating now, with any estimated matches included. The ratings listed under each match use real matches only. The number beside a match is how many goals better or worse it was than expected, counting goal difference.</p><div class="cards" id="cards"></div></div></section>
+<section class="band"><div class="in"><h2>Growth rate now</h2><p>How fast each team's rating is changing. This is carried into its next prediction. With only a few matches each, the rates are kept small on purpose, so one big win can't send a team soaring.</p><div id="lt"></div></div></section>
+<section class="band"><div class="in"><h2>How a rating is worked out</h2><ol class="how"><li><b>Base.</b> A team starts from its talent pool, the number of women students. This is the only step that uses it. If two teams share a pool, the second gets the players the first did not pick.</li><li><b>Predict.</b> Use both teams' ratings on the day of the match.</li><li><b>Compare.</b> A better result than predicted raises the rating. A worse one lowers it.</li><li><b>Pass it on.</b> A result also moves teams that share an opponent. If one team draws with another that then loses to a third, the first team drops a little too, and the third moves ahead of both.</li><li><b>Repeat.</b> The new ratings go into the next predictions.</li></ol></div></section>
+<section class="band"><div class="in"><h2>Each team's break</h2><p>A team's break runs from its first exam to the last day of its vacation. Nobody trains during it, so the rating stays still. Each team keeps only part of what it had gained since its first match. How good it was at that first match is judged again using every result since, so only real improvement is cut. A team that has dropped since its first match stays where it is, because shrinking a decline would reward it for not training.</p>
+<form id="bf"><div id="bt"></div><label for="b3" style="max-width:180px">Growth kept, %<input id="b3" type="number" min="0" max="100" inputmode="numeric"></label><button class="go" style="justify-self:start">Save breaks</button></form><p class="err" id="be" role="alert"></p></div></section>
+<section class="band"><div class="in two"><div><h2>Filling in missing matches</h2><p>Every team is brought up to 3 matches, so one or two results don't decide its rating alone. A linear regression looks at all the real matches of all teams, using the goal difference in each one and who it was against. That gives each team's level in goals. The estimated match is that team, at that level, against an average team. Talent pool is not used here.</p><p id="fl"></p></div>
+<div><p class="dim" style="margin:0 0 8px">Goals better or worse than an average team, from results only</p><div id="rg"></div></div></div></section>
+<section class="band"><div class="in"><h2>Does each idea help?</h2><p id="cvp"></p><div id="cv"></div></div></section>
+<section class="band"><div class="in"><h2>Teams by rating</h2><p id="rn"></p><div id="rk"></div></div></section></main>
+<div id="tip" hidden></div>
+<dialog id="pd" aria-labelledby="ph"><form id="pf" novalidate><h2 id="ph">Enter the PIN</h2><label for="pin">6-digit PIN, needed for any change<input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><p class="err" id="pe" role="alert"></p><div class="pb"><button class="go" id="po">Save change</button><button type="button" id="px">Cancel</button></div></form></dialog>
+<div id="toast" role="status" hidden><span id="tt"></span><button id="undo" type="button">Undo</button></div>
+<script>
+// Offline copy: the data below is the starting data, and changes are kept in this browser.
+window.MFL_LOCAL=true;
+{const K='mfl-file-data-v1';let S={
+"teams/mit-a": {
+"name": "MIT A",
+"women": 2261,
+"src": "NIRF 2025, shared by MIT A and B",
+"order": 1
+},
+"teams/mit-b": {
+"after": "mit-a",
+"name": "MIT B",
+"women": 2261,
+"src": "NIRF 2025, shared by MIT A and B",
+"order": 2
+},
+"teams/mchp": {
+"name": "MCHP",
+"women": 1300,
+"src": "Guess, please correct",
+"order": 3
+},
+"teams/mcops": {
+"name": "MCOPS",
+"women": 491,
+"src": "NIRF 2025",
+"order": 4
+},
+"teams/kmc-mlr": {
+"name": "KMC MLR",
+"women": 868,
+"src": "NIRF 2025",
+"order": 5
+},
+"teams/mcods-mpl": {
+"name": "MCODS MPL",
+"women": 432,
+"src": "NIRF 2025",
+"order": 6
+},
+"teams/msap": {
+"name": "MSAP",
+"women": 417,
+"src": "Architecture only, real number is higher",
+"order": 7
+},
+"teams/mahe-united": {
+"name": "MAHE UNITED",
+"women": 250,
+"src": "This is MSCE. Guess, please correct",
+"order": 8
+},
+"matches/m1": {
+"a": "mit-a",
+"b": "mchp",
+"ga": 3,
+"gb": 1,
+"date": "2026-08-29",
+"order": 1
+},
+"matches/m2": {
+"a": "mit-a",
+"b": "mcops",
+"ga": 2,
+"gb": 0,
+"date": "2026-10-03",
+"order": 2
+},
+"matches/m3": {
+"out": "b",
+"a": "mit-a",
+"b": "kmc-mlr",
+"ga": 4,
+"gb": 0,
+"date": "2026-10-09",
+"order": 3
+},
+"matches/m4": {
+"a": "mit-b",
+"b": "mchp",
+"ga": 0,
+"gb": 2,
+"date": "2026-10-09",
+"order": 4
+},
+"matches/m5": {
+"a": "mcods-mpl",
+"b": "msap",
+"ga": 1,
+"gb": 1,
+"date": "2026-10-09",
+"order": 5
+},
+"matches/m6": {
+"a": "kmc-mlr",
+"b": "mahe-united",
+"ga": 2,
+"gb": 0,
+"date": "2026-09-25",
+"order": 6
+},
+"matches/m7": {
+"a": "mahe-united",
+"b": "mcops",
+"ga": 2,
+"gb": 0,
+"date": "2026-10-23",
+"order": 7
+},
+"matches/m8": {
+"a": "mit-b",
+"b": "mcods-mpl",
+"ga": 2,
+"gb": 0,
+"date": "2026-10-24",
+"order": 8
+}
+};try{S=JSON.parse(localStorage.getItem(K))||S}catch{}
+// data saved before key players could be marked
+{const m=S['matches/m3'];if(m&&m.out===undefined&&m.a==='mit-a'&&m.b==='kmc-mlr')S['matches/m3']={...m,out:'b'}}
+{const t=S['teams/mit-b'];if(t&&t.after===undefined&&S['teams/mit-a'])S['teams/mit-b']={...t,after:'mit-a'}}
+const subs=[],put=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch{}subs.forEach(f=>f())};
+const db={doc:p=>({set:async d=>{S[p]=d;put()},update:async d=>{S[p]={...S[p],...d};put()},delete:async()=>{delete S[p];put()}}),
+collection:c=>({onSnapshot:f=>{const g=()=>f({docs:Object.keys(S).filter(k=>k.startsWith(c+'/')).map(k=>({id:k.slice(c.length+1),data:()=>S[k]}))});subs.push(g);g()}})};
+window.claude={use:async()=>db}}
+</script>
+<script>
+{
+// Goals ~ Poisson(exp(base goals +/- (s1-s2))). A team's base strength comes from its talent pool (women students) alone.
+// Every game it plays then moves its strength (its actual level) AND its growth rate by how far it beat or missed the
+// forecast, allowing for the opponent. The growth rate carries the strength forward from its last match to its next one.
+const M={beta:.08,sd:.35,muMean:Math.log(1.25),muSd:.35,drift:.2,rate:.2,curve:0,squadSize:15,maxGap:30,miss:.5,full:3,fillW:.5,fillMin:3,pull:1,brk:{keep:.5,from:'2026-11-01',to:'2027-01-07',teams:{'mit-a':{from:'2026-11-01',to:'2027-01-07'},'mit-b':{from:'2026-11-01',to:'2027-01-07'},'mchp':{from:'2026-12-01',to:'2027-01-07'},'mcops':{from:'2026-12-01',to:'2027-01-07'},'kmc-mlr':{from:'2027-01-07',to:'2027-01-24'},'mcods-mpl':{from:'2027-01-06',to:'2027-01-28'},'msap':{from:'2026-12-01',to:'2027-01-07'},'mahe-united':{from:'2026-12-07',to:'2027-01-07'}}}};
+// beta: talent pool, sd: how far games can move a team from its base, drift: free movement per 30 days, rate: how big a growth rate can be per 30 days,
+// curve: how far growth can bend (0 = straight line), maxGap: growth is projected at most this many training days ahead,
+// squadSize: players each team picks from its pool, for colleges with more than one team,
+// full: teams with fewer real matches than this get estimated ones, each counting fillW as much as a real one,
+// once the league has fillMin results to fit the regression on,
+// miss: how much a match counts when a key player was missing (1 = as much as any other),
+// brk: each team's break, from its first exam to the end of its vacation (from and to are for teams with no dates of their own).
+// No growth or decline during it, and a team keeps only the share `keep` of its growth since its first match.
+function inv(A){const n=A.length,B=A.map((r,i)=>[...r,...r.map((_,j)=>+(i===j))]);
+ for(let i=0;i<n;i++){const p=B[i][i];for(let j=0;j<2*n;j++)B[i][j]/=p;
+  for(let k=0;k<n;k++)if(k!==i){const f=B[k][i];for(let j=0;j<2*n;j++)B[k][j]-=f*B[i][j]}}
+ return B.map(r=>r.slice(n))}
+// Two teams from one pool: the first picks the best squad, the next picks from who is left.
+// Football ability in a pool is taken as bell-shaped. We find the average ability of the squad ranked just below the ones
+// already picked, then the size of a one-team college whose best squad would be equally good.
+const erfc=x=>{const t=1/(1+x/2);return t*Math.exp(-x*x-1.26551223+t*(1.00002368+t*(.37409196+t*(.09678418+t*(-.18628806+t*(.27886807+t*(-1.13520398+t*(1.48851587+t*(-.82215223+t*.17087277)))))))))};
+const bisect=(f,a,b)=>{for(let i=0;i<60;i++){const c=(a+b)/2;f(c)>0?a=c:b=c}return(a+b)/2};// f falls from + to -
+const above=p=>p<=0?0:Math.exp(-(bisect(z=>erfc(z/Math.SQRT2)/2-p,0,8)**2)/2)/Math.sqrt(2*Math.PI);
+const squadAbility=(N,k,picked)=>(above((picked+1)*k/N)-above(picked*k/N))/(k/N);
+function poolFor(N,k,picked){if(!picked||!(N>0))return N;if(N<2*k*(picked+1))return N/(4*picked);const q=squadAbility(N,k,picked);return bisect(n=>q-squadAbility(n,k,0),2*k,N)}
+// t.after names the team that picks first from the same pool
+function pools(teams,m){const by=Object.fromEntries(teams.map(t=>[t.id,t]));return teams.map(t=>{let p=0,u=t;while(u.after&&by[u.after]&&p<9){u=by[u.after];p++}return poolFor(+u.women||0,m.squadSize,p)})}
+const day=d=>Date.parse(d+'T00:00:00Z')/864e5;
+const brkOf=(m,id)=>m.brk&&(m.brk.teams?.[id]||m.brk);
+function step(x,C,n,ts,m){// carry each team's strength and growth forward by its own ts[i] months
+ const N=x.length,F=x.map((_,i)=>x.map((_,j)=>+(i===j)));
+ for(let i=0;i<n;i++){const dt=ts[i];F[i][n+1+i]=dt;if(m.curve){F[i][2*n+1+i]=dt*dt/2;F[n+1+i][2*n+1+i]=dt}}
+ const mul=(A,B)=>A.map(r=>B[0].map((_,j)=>r.reduce((a,v,k)=>a+v*B[k][j],0))),FC=mul(F,C),D=mul(FC,F[0].map((_,j)=>F.map(r=>r[j])));
+ for(let i=0;i<n;i++)D[i][i]+=m.drift**2*ts[i];
+ return[F.map(r=>r.reduce((a,v,j)=>a+v*x[j],0)),D]}
+// Update strengths with goals scored: each entry is [scoring team, opponent (or null for an average team), goals, weight]
+function absorb(x,C,n,obs){
+ const P=inv(C);let y=[...x];
+ for(let it=0;it<60;it++){
+  const d=y.map((v,i)=>x[i]-v),g=P.map(r=>r.reduce((a,v,j)=>a+v*d[j],0)),H=P.map(r=>[...r]);
+  for(const[u,v,k,w,sign=1]of obs){const c=[[u,sign],[n,1]];if(v!=null)c.push([v,-1]);
+   const l=Math.exp(c.reduce((a,[i,ci])=>a+ci*y[i],0));
+   for(const[i,ci]of c){g[i]+=w*ci*(k-l);for(const[j,cj]of c)H[i][j]+=w*ci*cj*l}}
+  const I=inv(H),st=I.map(r=>r.reduce((a,v,j)=>a+v*g[j],0)),big=Math.max(...st.map(Math.abs)),f=big>.5?.5/big:1;
+  C=I;y=y.map((v,i)=>v+f*st[i]);if(big<1e-9)break}
+ return[y,C]}
+// One linear regression over every real match so far, from results only: goal difference = r(team 1) - r(team 2).
+// r is how many goals better or worse than an average team each team has played, allowing for its opponents.
+// m.pull keeps teams with few results from being given extreme values (it acts like that many draws with an average team).
+function regress(games,ix,n,m){if(games.length<m.fillMin)return null;
+ const A=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?m.pull:0)),y=Array(n).fill(0);let g=0,w=0;
+ for(const q of games){const a=ix[q.a],b=ix[q.b],u=q.out?m.miss:1,d=u*(q.ga-q.gb);A[a][a]+=u;A[b][b]+=u;A[a][b]-=u;A[b][a]-=u;y[a]+=d;y[b]-=d;g+=u*(q.ga+q.gb)/2;w+=u}
+ return{r:inv(A).map(v=>v.reduce((t,c,j)=>t+c*y[j],0)),goals:g/w,n:games.length}}
+function fit(teams,games,m=M){
+ const n=teams.length,ix=Object.fromEntries(teams.map((t,i)=>[t.id,i]));
+ const pool=pools(teams,m),known=pool.filter(w=>w>0),avg=known.reduce((a,w)=>a+Math.log(w),0)/(known.length||1);
+ const pm=[...pool.map(w=>m.beta*((w>0?Math.log(w):avg)-avg)),m.muMean,...teams.map(()=>0),...(m.curve?teams.map(()=>0):[]),...pool.map(w=>m.beta*((w>0?Math.log(w):avg)-avg))];
+ const sds=[...teams.map(()=>m.sd),m.muSd,...teams.map(()=>m.rate||1e-6),...(m.curve?teams.map(()=>m.curve):[]),...teams.map(()=>m.sd)],f1=pm.length-n;
+ let x=[...pm],C=x.map((_,i)=>x.map((_,j)=>i===j?sds[i]**2+(i>=f1?1e-6:0):Math.abs(i-j)===f1&&Math.min(i,j)<n?m.sd**2:0)),last=null;const before={},after={},start={x,C,n,ix,pm},seen=teams.map(()=>null),base=pm.slice(0,n);
+ const br=m.brk,Bs=teams.map(t=>br?[day(brkOf(m,t.id).from),day(brkOf(m,t.id).to)+1]:[0,0]);
+ // training days before and after the break between a team's last match and date d, and whether the break falls in between
+ const parts=(i,d)=>{if(seen[i]==null||!d)return[0,0,false];const t=day(d),s=seen[i],[B0,B1]=Bs[i];if(!br||s>=B1||t<B0)return[Math.max(0,Math.min(t-s,m.maxGap)),0,false];
+  const a=Math.max(0,Math.min(B0-s,m.maxGap));return[a,Math.max(0,Math.min(t-B1,m.maxGap-a)),s<B0]};
+ const carry=(x,C,d,on)=>{const P=teams.map((_,i)=>on(i)?parts(i,d):[0,0,false]);[x,C]=step(x,C,n,P.map(p=>p[0]/30),m);
+  x=[...x];P.forEach((p,i)=>{if(!p[2])return;const s=x[f1+i];if(x[i]>s)x[i]=s+br.keep*(x[i]-s);if(x[n+1+i]>0)x[n+1+i]*=br.keep});
+  return step(x,C,n,P.map(p=>p[1]/30),m)};
+ const by={};for(const g of games)if(ix[g.a]!=null&&ix[g.b]!=null&&g.a!==g.b)(by[g.date||'']??=[]).push(g);
+ const all=Object.values(by).flat(),count=i=>games=>games.filter(g=>ix[g.a]===i||ix[g.b]===i).length;
+ // estimated matches for teams short of m.full real ones, using only matches before date d
+ const estimate=d=>{const past=d==null?all:all.filter(g=>(g.date||'')<d),L=m.fillW?regress(past,ix,n,m):null;
+  return teams.map((_,i)=>{const k=Math.max(0,m.full-count(i)(past));if(!L||!k)return null;const gd=L.r[i];return{k,gd,us:Math.max(0,L.goals+gd/2),them:Math.max(0,L.goals-gd/2)}})};
+ const fill=(x,C,d)=>{const o=estimate(d).flatMap((e,i)=>e?[[i,null,e.us,e.k*m.fillW],[i,null,e.them,e.k*m.fillW,-1]]:[]);return o.length?absorb(x,C,n,o):[x,C]};
+ for(const dt of Object.keys(by).sort()){
+  const on=new Set(by[dt].flatMap(g=>[ix[g.a],ix[g.b]]));
+  [x,C]=carry(x,C,dt,i=>on.has(i));if(dt)last=day(dt);
+  const fl=fill(x,C,dt);
+  const pre={x,C,n,ix,pm,base,filled:{x:fl[0],C:fl[1],n,ix,pm,base}};for(const g of by[dt])before[g.id]=pre;
+  [x,C]=absorb(x,C,n,by[dt].flatMap(q=>{const a=ix[q.a],b=ix[q.b],w=q.out?m.miss:1;return[[a,b,q.ga,w],[b,a,q.gb,w]]}));
+  for(const i of on)if(dt)seen[i]=day(dt);for(const g of by[dt])after[g.id]=x}
+ // state on a later date, with each team's growth carried forward from its last match
+ const est=estimate(null),line=m.fillW?regress(all,ix,n,m):null,[fx,fC]=fill(x,C,null);
+ const at=d=>{const[X,D]=carry(fx,fC,d,()=>true);return{x:X,C:D,n,ix,pm,base,pool,est}};
+ return{x,C,n,ix,pm,before,after,start,at,last,base,pool,est,line,first:x.slice(f1)}}
+// Rating out of 100: share of the goals the team would score against a team of average base. 50 is average.
+const rating=s=>100/(1+Math.exp(-2*s));
+function predict(f,a,b,N=10){
+ const i=f.ix[a],j=f.ix[b],{x,C,n}=f,d=x[i]-x[j],mu=x[n];
+ const vd=C[i][i]+C[j][j]-2*C[i][j],vm=C[n][n],c=C[i][n]-C[j][n],sd=Math.sqrt(vd),k=c/sd,rs=Math.sqrt(Math.max(0,vm-k*k));
+ const P=Array.from({length:N+1},()=>Array(N+1).fill(0));
+ const po=l=>{const r=[Math.exp(-l)];for(let g=1;g<=N;g++)r.push(r[g-1]*l/g);return r};
+ for(let u=-4;u<=4;u+=.25)for(let v=-4;v<=4;v+=.5){const w=Math.exp(-(u*u+v*v)/2),D=d+sd*u,m=mu+k*u+rs*v,l1=Math.exp(m+D),l2=Math.exp(m-D),p=po(l1),q=po(l2);
+  for(let r=0;r<=N;r++)for(let s=0;s<=N;s++)P[r][s]+=w*p[r]*q[s]}
+ let T=0;P.forEach(r=>r.forEach(v=>T+=v));let w1=0,dr=0,w2=0;const L=[];
+ P.forEach((r,g)=>r.forEach((v,h)=>{v/=T;P[g][h]=v;if(g>h)w1+=v;else if(g<h)w2+=v;else dr+=v;L.push([g,h,v])}));
+ return{P,w1,dr,w2,e1:Math.exp(mu+d),e2:Math.exp(mu-d),top:L.sort((a,b)=>b[2]-a[2])}}
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),pc=v=>v<.005?'<1%':Math.round(v*100)+'%';
+let dtSet=false,db,teams=[],games=[],gotT=false,gotG=false,sel={},edit=null,undoOp=null,tid,restore=null;
+try{sel=JSON.parse(localStorage.getItem('mfl-pick'))||{}}catch{}
+const nm=id=>teams.find(t=>t.id===id)?.name??'Removed team';
+const opts=v=>teams.map(t=>`<option value="${esc(t.id)}"${t.id===v?' selected':''}>${esc(t.name)}</option>`).join('');
+const played=id=>games.filter(g=>g.a===id||g.b===id).length;
+const iso=t=>new Date(t*864e5).toISOString().slice(0,10),today=()=>{const n=new Date();return[n.getFullYear(),String(n.getMonth()+1).padStart(2,'0'),String(n.getDate()).padStart(2,'0')].join('-')};
+const BN={"mit-a": "Dates from you.", "mit-b": "Dates from you.", "mchp": "Guess: no calendar found. Exam start from an unofficial MAHE listing, end date copied from MIT.", "mcops": "Guess: no calendar found. Exam start from an unofficial MAHE listing, end date copied from MIT.", "kmc-mlr": "College calendar 2026-27, first-year MBBS. Other years differ.", "mcods-mpl": "Guess: 2023-24 first-year dates of the Mangalore dental college.", "msap": "Guess: no calendar found. Exam start from an unofficial MAHE listing, end date copied from MIT.", "mahe-united": "Guess: last year's exams began on 8 December. End date copied from MIT."},BD=structuredClone(M.brk);
+const away=(id,d)=>{const b=brkOf(M,id);return b&&d>=b.from&&d<=b.to};
+// today, or the first day on which no team is on its break
+const nextDay=()=>{let d=today();for(let i=0;i<=teams.length;i++){const t=teams.filter(t=>away(t.id,d)).map(t=>brkOf(M,t.id).to).sort().pop();if(!t)break;d=iso(day(t)+1)}return d};
+function draw(){
+ if(!dtSet&&gotT)$('dt').value=nextDay();
+ if(!gotT||!gotG)return;
+ if(teams.length<2){$('rest').hidden=false;$('hero').innerHTML='<p class="sub" style="margin-top:60px">Add at least two teams below to get a prediction.</p>';drawTeams(null);$('is').textContent='Add at least two teams on the prediction page first.';return}
+ $('rest').hidden=false;
+ const has=i=>teams.some(t=>t.id===i);
+ if(!has(sel.a))sel.a=teams[0].id;if(!has(sel.b)||sel.b===sel.a)sel.b=teams.find(t=>t.id!==sel.a).id;
+ $('ta').innerHTML=opts(sel.a);$('tb').innerHTML=opts(sel.b);
+ {const v=$('na').value;$('na').innerHTML='<option value="">No other team</option>'+opts(v)}
+ for(const k of['ma','mb']){const v=$(k).value;$(k).innerHTML='<option value="">Choose</option>'+opts(v)}
+ const f=fit(teams,games),F=f.at($('dt').value),p=predict(F,sel.a,sel.b),p0=predict(plain(f,F),sel.a,sel.b),A=esc(nm(sel.a)),B=esc(nm(sel.b)),t=p.top[0];
+ const best=Math.max(p.w1,p.w2),gap=Math.abs(p.w1-p.w2),head=gap<.06?'Too close to call':(p.w1>p.w2?A:B)+(best>.65?' are strong favourites':best>.5?' are favourites':' have a slight edge');
+ const none=[sel.a,sel.b].filter(i=>!played(i)).map(i=>esc(nm(i)));
+ $('hero').innerHTML=`<div class="big">${t[0]}–${t[1]}</div><p class="who">${head}</p><p class="sub">${t[0]}–${t[1]} is the most likely single score, at ${pc(t[2])}. Ratings: ${A} ${rt(F.x[F.ix[sel.a]])}, ${B} ${rt(F.x[F.ix[sel.b]])}. Expected goals: ${p.e1.toFixed(1)} to ${p.e2.toFixed(1)}.${none.length?' '+none.join(' and ')+' ha'+(none.length>1?'ve':'s')+' no results yet, so its rating is only its base from the talent pool.':''}${games.length?` At the start, from the base ratings alone, the chances were ${pc(p0.w1)}, ${pc(p0.dr)} and ${pc(p0.w2)}.`:''}${(q=>q.length?' '+q.map(i=>esc(nm(i))).join(' and ')+(q.length>1?' are':' is')+' on a break on this date.':'')([sel.a,sel.b].filter(i=>away(i,$('dt').value)))}${[sel.a,sel.b].some(i=>$('dt').value>=brkOf(M,i).from&&games.some(g=>(g.a===i||g.b===i)&&g.date&&g.date<=brkOf(M,i).to))?' Time lost to breaks is included.':''}</p>
+ <div class="bar"><i class="b1" style="width:${p.w1*100}%"></i><i class="b0" style="width:${p.dr*100}%"></i><i class="b2" style="width:${p.w2*100}%"></i></div>
+ <div class="odds"><div><b>${pc(p.w1)}</b>${A} win</div><div><b>${pc(p.dr)}</b>Draw</div><div><b>${pc(p.w2)}</b>${B} win</div></div>`;
+ $('axis').textContent=`Down the side: goals for ${nm(sel.a)}. Along the top: goals for ${nm(sel.b)}.`;
+ let h='<span></span>'+[0,1,2,3,4,5].map(i=>`<span class="h">${i}</span>`).join(''),sum=0;
+ for(let r=0;r<6;r++){h+=`<span class="h">${r}</span>`;for(let c=0;c<6;c++){const v=p.P[r][c],a=Math.min(1,v/t[2]);sum+=v;h+=`<span class="c" style="background:color-mix(in srgb,#0f6b3c ${Math.round(a*100)}%,var(--field));color:${a>.5?'#fff':'var(--ink)'}">${pc(v)}</span>`}}
+ $('grid').innerHTML=h;$('more').textContent=`Scores with six or more goals for one team: ${pc(1-sum)} in total.`;
+ $('tops').innerHTML=p.top.slice(0,6).map(q=>`<div class="row sc"><b>${q[0]}–${q[1]}</b><span><i style="width:${q[2]/t[2]*100}%"></i></span><span>${pc(q[2])}</span></div>`).join('');
+ drawTeams(F);drawUp(f);
+ $('games').innerHTML=[...games].reverse().map(g=>`<div class="row ms"><span>${esc(nm(g.a))}</span><b>${+g.ga}–${+g.gb}</b><span>${esc(nm(g.b))}</span><button data-e="${esc(g.id)}">Edit</button><button data-d="${esc(g.id)}">Delete</button><small>${esc(dm(g.date))}${esc(gone(g))}</small></div>`).join('')||'<p>No results yet.</p>';
+ let hit=0,ex=0;games.forEach(g=>{if(!f.before[g.id])return;const q=predict(f.before[g.id].filled,g.a,g.b),o=g.ga>g.gb?q.w1:g.ga<g.gb?q.w2:q.dr;hit+=o===Math.max(q.w1,q.dr,q.w2);ex+=q.top[0][0]===g.ga&&q.top[0][1]===g.gb});
+ $('trust').innerHTML=games.length?`<b>Treat it as a rough guide.</b> We went through the ${games.length} results in date order and predicted each one using only the matches before it. It picked the right outcome (win, draw or loss) in ${hit} and the exact score in ${ex}.`:'With no results yet, predictions come only from student numbers.';
+}
+const dm=d=>{const[y,m,x]=String(d||'').split('-');return x?+x+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][m-1]+' '+y:'No date'};
+const rt=x=>Math.round(rating(x)),sg=(v,d)=>{const t=Math.abs(v).toFixed(d);return(+t===0?'':v>0?'+':'−')+t},pp=v=>sg(v,0);
+// same day, but with every team still at its base (or at its pre-season guess if it had not played yet)
+const plain=(f,at)=>({...at,x:at.x.map((v,i)=>i<f.n?at.base[i]??f.pm[i]:v)});
+// Every team's rating over time on one chart, with the names at the right-hand end
+let follow=null;
+function drawMap(T){
+ if(!T.length){$('mp').innerHTML='<p>Add dated results on the prediction page to see this.</p>';return}
+ const H=innerWidth<681?360:400,ds=T.flatMap(t=>t.ms.filter(m=>m.d).map(m=>day(m.d))),d0=Math.min(...ds)-7,d1=Math.max(day(today()),...ds),X=d=>((typeof d==='number'?d:day(d))-d0)/(d1-d0||1)*100;
+ const L=T.map(t=>{const p=[[d0,t.b0]];for(const m of t.ms)if(m.d)p.push([day(m.d),m.pre],[day(m.d),m.up]);for(const[d,v]of t.tail)if(day(d)<d1)p.push([day(d),v]);p.push([d1,t.r]);return p});
+ const vs=L.flat().map(p=>p[1]),lo=Math.min(45,...vs)-2,hi=Math.max(55,...vs)+6,Y=v=>(hi-v)/(hi-lo)*H;
+ const ly=T.map(t=>Y(t.r));for(let i=0;i<ly.length;i++)ly[i]=Math.max(ly[i],i?ly[i-1]+25:12);for(let i=ly.length-1;i>=0;i--)ly[i]=Math.min(ly[i],i<ly.length-1?ly[i+1]-25:H-12);
+ const best=[...T].sort((a,b)=>b.up-a.up)[0].id;if(!T.some(t=>t.id===follow))follow=best;
+ const tk=[];for(let v=Math.ceil(lo/10)*10;v<=hi;v+=10)tk.push(v);
+ const mo=[];for(let d=new Date(d0*864e5);;){d=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));const k=d/864e5;if(k>d1)break;mo.push([k,d.toLocaleDateString('en-GB',{month:'short',timeZone:'UTC'})])}
+ const fb=T.find(t=>t.id===follow).brk,b0=fb&&day(fb.from)<d1?day(fb.from):null,b1=b0==null?0:Math.min(d1,day(fb.to)),V='vector-effect="non-scaling-stroke"',o=T.map((_,i)=>i).sort((a,b)=>(T[a].id===follow)-(T[b].id===follow));
+ $('mp').innerHTML=`<div class="map"><div class="ya">${tk.map(v=>`<span style="top:${Y(v)}px">${v}</span>`).join('')}</div>
+ <div><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" role="img" aria-label="Rating of every team over time. The current ratings are in the table at the bottom of this page.">${b0!=null?`<rect x="${X(b0)}" width="${X(b1)-X(b0)}" y="0" height="${H}" fill="#ffffff1f"/>`:''}${tk.map(v=>`<path d="M0 ${Y(v)}H100" stroke="#ffffff${v===50?'90':'30'}" ${V}/>`).join('')}
+ ${o.map(i=>{const on=T[i].id===follow,c=on?'#fff':'#a5cfb6',d='M'+L[i].map(p=>X(p[0]).toFixed(2)+' '+Y(p[1]).toFixed(1)).join('L');return`<path d="${d}" fill="none" stroke="${c}" stroke-width="${on?4:2}" stroke-linejoin="round" ${V}/><path d="${d}" fill="none" stroke="transparent" stroke-width="16" pointer-events="stroke" data-f="${esc(T[i].id)}" ${V}/>${T[i].ms.filter(m=>m.d).map(m=>{const q=`M${X(m.d)} ${Y(m.up)}h0`;return`<path d="${q}" stroke="#17191b" stroke-width="${on?16:12}" stroke-linecap="round" ${V}/><path d="${q}" stroke="${c}" stroke-width="${on?12:8}" stroke-linecap="round" ${V}/><path d="${q}" stroke="transparent" stroke-width="24" stroke-linecap="round" pointer-events="stroke" data-f="${esc(T[i].id)}" data-t="${esc(T[i].name+' '+m.my+'–'+m.op+' '+m.v+', '+dm(m.d)+'. Rating '+Math.round(m.pre)+' to '+Math.round(m.up))}" ${V}/>`}).join('')}`}).join('')}</svg>${b0!=null?`<span style="position:absolute;left:${X(b0)}%;top:4px;padding-left:6px;line-height:1.1">${esc(T.find(t=>t.id===follow).name)} break</span>`:''}</div>
+ <div><svg viewBox="0 0 20 ${H}" preserveAspectRatio="none" aria-hidden="true">${T.map((t,i)=>`<path d="M0 ${Y(t.r)}L20 ${ly[i]}" stroke="${t.id===follow?'#fff':'#a5cfb6'}" ${V}/>`).join('')}</svg></div>
+ <div>${T.map((t,i)=>`<button type="button" data-f="${esc(t.id)}" aria-pressed="${t.id===follow}" style="top:${ly[i]}px"><span style="overflow:hidden;text-overflow:ellipsis">${esc(t.name)}</span><b>${Math.round(t.r)}</b></button>`).join('')}</div></div>
+ <div class="xa">${mo.map(m=>`<span style="left:${X(m[0])}%">${m[1]}</span>`).join('')}</div>`;
+ $('mp').onclick=e=>{const id=e.target.closest('[data-f]')?.dataset.f;if(!id||id===follow)return;follow=id;drawMap(T);[...$('mp').querySelectorAll('button')].find(b=>b.dataset.f===id)?.focus({preventScroll:true})};
+}
+function drawLine(f){
+ const L=f.line;
+ $('fl').textContent=!L?'This starts once the league has '+M.fillMin+' results.':'Teams with one or two results are kept closer to average, because so little is known about them. An estimated match counts half as much as a real one, and one drops out each time the team plays a real match.';
+ if(!L){$('rg').innerHTML='';return}
+ const R=teams.map((t,i)=>({t,v:L.r[i],k:played(t.id)})).filter(q=>q.k).sort((a,b)=>b.v-a.v),mx=Math.max(.5,...R.map(q=>Math.abs(q.v)));
+ $('rg').innerHTML=R.map(({t,v})=>`<div class="row" style="grid-template-columns:1.1fr 1.4fr 44px;padding:7px 0"><span>${esc(t.name)}</span><span style="position:relative;height:14px"><i style="position:absolute;top:0;height:14px;background:var(--up);width:${Math.abs(v)/mx*50}%;${v<0?'right':'left'}:50%"></i><i style="position:absolute;left:50%;top:-4px;height:22px;width:1px;background:var(--dim)"></i></span><b style="text-align:right">${sg(v,1)}</b></div>`).join('');
+}
+const gone=g=>g.out?'. '+(g.out==='ab'?'Both teams':nm(g.out==='a'?g.a:g.b))+' without a key player, so it counts half':'';
+function drawUp(f){
+ const sp=t=>{const b=brkOf(M,t.id),l=Math.max(...games.filter(g=>g.date&&(g.a===t.id||g.b===t.id)).map(g=>day(g.date)));return b&&l<=day(b.to)?{...b,l}:null},end=f.last==null?null:iso(Math.max(f.last+30,...teams.map(t=>sp(t)?day(sp(t).to)+15:0))),fe=f.at(end),now=f.at(today()),hit=teams.some(t=>sp(t)&&today()>=sp(t).from);
+ const T=teams.map((t,i)=>{let ms=games.filter(g=>f.before[g.id]&&(g.a===t.id||g.b===t.id)).map(g=>{const q=predict(f.before[g.id],g.a,g.b),z=predict(plain(f,f.before[g.id]),g.a,g.b),h=g.a===t.id,my=h?g.ga:g.gb,op=h?g.gb:g.ga,e=h?q.e1:q.e2,o=h?q.e2:q.e1;
+   return{gone:gone(g),d:g.date,v:nm(h?g.b:g.a),my,op,e,o,miss:my-op-(e-o),e0:h?z.e1:z.e2,o0:h?z.e2:z.e1,pre:rating(f.before[g.id].x[i]),up:rating(f.after[g.id][i])}});
+  const grew=ms.length>0,b0=rating(f.pm[i]),r=rating(now.x[i]);return{...t,ms,grew,est:f.est[i],b0,r,up:Math.round(r)-Math.round(b0),rate:rating(now.x[i]+now.x[f.n+1+i])-r,next:rating(fe.x[i]),brk:sp(t),tail:grew&&sp(t)&&sp(t).l>0?[...new Set([iso(Math.min(sp(t).l+30,day(sp(t).from)-1)),iso(day(sp(t).from)-1),sp(t).from,sp(t).to])].filter(d=>day(d)>=sp(t).l).map(d=>[d,rating(f.at(d).x[i])]):[]}}).sort((a,b)=>b.up-a.up);
+ const pl=T.filter(t=>t.ms.length),gr=T.filter(t=>t.grew),mx=Math.max(1,...T.map(t=>Math.abs(t.up)));
+ $('ih').textContent=!gr.length?'No growth to show yet':gr[0].up>.5?gr[0].name+' has improved the most':'No team is above its base yet';
+ $('is').textContent=pl.length?'Each line is a team’s rating from its base to now. Every dot is a match it played. Pick a team to follow its line and see its break.':'';
+ const RK=[...T].sort((a,b)=>b.r-a.r);
+ $('rn').textContent='Highest rating first. The rating is out of 100 and 50 is average. Change is how far a team has moved from its talent-pool base.'+(hit?' Breaks that have started are already taken off.':'');
+ $('rk').innerHTML=T.length?`<table class="rk"><thead><tr><th></th><th>Team</th><th>Rating</th><th>Base</th><th>Change</th><th>Played</th></tr></thead><tbody>${RK.map((t,i)=>`<tr><td>${i+1}</td><td>${esc(t.name)}</td><td class="rr">${Math.round(t.r)}</td><td>${Math.round(t.b0)}</td><td>${pp(t.up)}</td><td>${t.ms.length}</td></tr>`).join('')}</tbody></table>`:'<p>Add teams on the prediction page to see this.</p>';
+ const all=T.flatMap(t=>t.ms),lo=Math.min(40,...pl.map(t=>t.b0),...all.flatMap(m=>[m.up,m.pre]),...T.flatMap(t=>[t.next,...t.tail.map(q=>q[1])])),hi=Math.max(60,...pl.map(t=>t.b0),...all.flatMap(m=>[m.up,m.pre]),...T.flatMap(t=>[t.next,...t.tail.map(q=>q[1])])),ds=all.filter(m=>m.d).map(m=>day(m.d)),d0=Math.min(...ds)-7,d1=end?day(end):0,X=d=>8+(day(d)-d0)/(d1-d0||1)*276,Y=v=>10+(hi-v)/(hi-lo)*100;
+ $('cards').innerHTML=pl.map(t=>{const P=t.ms.filter(m=>m.d);let pa=`M8 ${Y(t.b0)}`;for(const m of P)pa+=`L${X(m.d)} ${Y(m.pre)}V${Y(m.up)}`;if(pa)for(const[d,v]of t.tail)pa+=`L${X(d)} ${Y(v)}`;if(end&&pa&&t.grew)pa+=`L${X(end)} ${Y(t.next)}`;
+  return`<div><h3><span>${esc(t.name)}</span><span>${Math.round(t.r)}</span></h3><svg viewBox="0 0 300 120" preserveAspectRatio="none" role="img" aria-label="${esc(t.name)}: rating from ${Math.round(t.b0)} at its base to ${Math.round(t.r)} now">${t.brk?`<rect x="${X(t.brk.from)}" width="${X(t.brk.to)-X(t.brk.from)}" y="0" height="120" fill="var(--field)"/>`:''}<line x1="0" x2="300" y1="${Y(t.b0)}" y2="${Y(t.b0)}" stroke="var(--line)" vector-effect="non-scaling-stroke"/><path d="${pa}" fill="none" stroke="var(--up)" stroke-width="2" vector-effect="non-scaling-stroke"/>${P.map(m=>`<path d="M${X(m.d)} ${Y(m.up)}h0" stroke="var(--bg)" stroke-width="13" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${X(m.d)} ${Y(m.up)}h0" stroke="var(--up)" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/><path d="M${X(m.d)} ${Y(m.up)}h0" stroke="transparent" stroke-width="30" stroke-linecap="round" vector-effect="non-scaling-stroke" pointer-events="stroke" data-t="${esc(dm(m.d)+', v '+m.v+': '+m.my+'–'+m.op+'. Rating '+Math.round(m.up))}"/>`).join('')}</svg>
+  <ul>${t.ms.map(m=>`<li><span>${m.my}–${m.op} v ${esc(m.v)}</span><b>${sg(m.miss,1)}</b><small>${esc(dm(m.d))}. Expected ${m.e.toFixed(1)}–${m.o.toFixed(1)}${esc(m.gone)}<br>Rating before ${Math.round(m.pre)}, after ${Math.round(m.up)}</small></li>`).join('')}${t.est?`<li class="dim"><span>Estimated: ${t.est.us.toFixed(1)}–${t.est.them.toFixed(1)} v an average team</span><b>${t.est.k>1?'×'+t.est.k:''}</b><small>Not a real match. Counts half until a real result replaces it</small></li>`:''}</ul></div>`}).join('')||'<p>Add results on the prediction page to see this.</p>';
+ drawMap(RK.filter(t=>t.ms.some(m=>m.d)));drawLine(f);
+ $('lt').innerHTML=T.map(t=>`<div class="row" style="grid-template-columns:1fr 1fr"><b>${esc(t.name)}</b><span>${t.ms.length>1?sg(t.rate,1)+' points a month':t.ms.length?'Needs a second match':'No matches yet'}</span></div>`).join('');
+ const err=o=>{const b=fit(teams,games,{...M,...o}).before,u=games.filter(g=>b[g.id]);return u.reduce((a,g)=>{const q=predict(b[g.id].filled,g.a,g.b);return a-Math.log(Math.max(1e-9,g.ga>g.gb?q.w1:g.ga<g.gb?q.w2:q.dr))},0)/(u.length||1)};
+ const E=[['Everything, as used here',err({})],['Without estimated matches',err({fillW:0})],['With curved growth (polynomial)',err({curve:.2})],['Without growth',err({drift:0,rate:0})]],me=Math.max(...E.map(e=>e[1]),.01);
+ $('cvp').textContent=games.length?`Average error when each of the ${games.length} results is predicted from the matches before it. Lower is better.${games.length<30?' With this few matches the gaps are too small to prove anything.':''}`:'Add results to compare the two.';
+ $('cv').innerHTML=games.length?E.map(e=>`<div class="row" style="grid-template-columns:1.4fr 1fr 52px"><span>${e[0]}</span><span><i style="display:block;height:14px;background:var(--up);width:${e[1]/me*100}%"></i></span><b>${e[1].toFixed(2)}</b></div>`).join(''):'';
+}
+for(const c of['cards','mp'])$(c).addEventListener('pointerover',e=>{const t=e.target.dataset?.t;$('tip').hidden=!t;if(t){$('tip').textContent=t;const b=e.target.getBoundingClientRect(),x=b.left+b.width/2;$('tip').style.left=Math.max(8,Math.min(innerWidth-248,x-110))+'px';$('tip').style.top=Math.max(8,b.top-34)+'px'}});
+for(const c of['cards','mp'])$(c).addEventListener('pointerleave',()=>$('tip').hidden=true);addEventListener('scroll',()=>$('tip').hidden=true,{passive:true});
+function route(first){const two=location.hash==='#improvement';$('v1').hidden=two;$('v2').hidden=!two;$('n1').toggleAttribute('aria-current',!two);$('n2').toggleAttribute('aria-current',two);if(first!==true)scrollTo(0,0)}
+addEventListener('hashchange',route);route(true);fillBreak();$('loc').hidden=!window.MFL_LOCAL;
+let stale=false;
+function drawTeams(f){
+ if($('teams').contains(document.activeElement)&&/INPUT|SELECT/.test(document.activeElement.tagName)){stale=true;return}stale=false;
+ const g=teams.map((t,i)=>({...t,r:f?rating(f.x[i]):50,b:f?rating(f.pm[i]):50,eq:f?f.pool[i]:0,est:f&&f.est[i]})).sort((a,b)=>b.r-a.r);
+ $('teams').innerHTML=g.map(t=>{const id=esc(t.id),k=played(t.id);return`<div class="row tm"><div><b>${esc(t.name)}</b><br><small>Base ${Math.round(t.b)}, ${k?k+(k>1?' matches':' match')+' played':'no matches yet'}${t.est?' + '+t.est.k+' estimated':''}</small></div><div class="rt"><b>${Math.round(t.r)}</b><div class="track" role="img" aria-label="Rating ${Math.round(t.r)}, base ${Math.round(t.b)}"><i style="width:${t.r}%"></i><u style="left:${t.b}%"></u></div></div>
+ ${t.after&&teams.some(u=>u.id===t.after)?`<div class="dim">Same pool as ${esc(nm(t.after))}, which picks first. Built from who is left${t.eq?', about as good as the best squad from a college of '+Math.round(t.eq/10)*10+' women':''}.</div>`:`<label for="w-${id}">Women students<input id="w-${id}" data-w="${id}" type="number" min="1" max="100000" inputmode="numeric" value="${t.women>0?+t.women:''}" placeholder="Unknown"><small>${esc(t.src||'')}</small></label>`}</div>`}).join('');
+}
+$('teams').addEventListener('focusout',()=>setTimeout(()=>{if(stale)draw()},0));
+function toast(m,u){undoOp=u||null;$('tt').textContent=m;$('undo').hidden=!u;$('toast').hidden=false;clearTimeout(tid);tid=setTimeout(()=>$('toast').hidden=true,9000)}
+// Every change asks for the PIN. Only a salted, slow hash of it is kept here, never the PIN itself.
+const PH={salt:'85332dd58632c49374604073bfff4dcd',n:600000,hash:'a5df3f6e78d21abdf08d01a3bb601d1c1270eece78599a49198f74ce1459b9b1'};let bad=0,until=0;
+async function pinOk(v){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(v),'PBKDF2',false,['deriveBits']),b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(PH.salt.match(/../g),h=>parseInt(h,16)),iterations:PH.n},k,256);
+ return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')===PH.hash}
+let asking=null;
+function askPin(){return asking||=new Promise(done=>{const d=$('pd');let ok=false,busy=false;$('pin').value='';$('pe').textContent='';d.showModal();$('pin').focus();
+ $('px').onclick=()=>d.close();d.onclose=()=>{$('pin').value='';asking=null;done(ok)};
+ $('pf').onsubmit=async e=>{e.preventDefault();if(busy)return;const v=$('pin').value,left=Math.ceil((until-Date.now())/1000);
+  if(left>0){$('pe').textContent='Too many wrong tries. Wait '+left+' seconds.';return}
+  if(!/^\d{6}$/.test(v)){$('pe').textContent='The PIN is 6 digits.';return}
+  busy=true;$('po').disabled=true;$('pe').textContent='Checking…';let y=null;try{y=await pinOk(v)}catch{}busy=false;$('po').disabled=false;if(!d.open)return;
+  if(y){bad=0;ok=true;d.close();return}
+  if(y===null){$('pe').textContent='This browser cannot check the PIN. Try Chrome or Edge.';return}
+  if(++bad>=5){bad=0;until=Date.now()+30000}$('pe').textContent='Wrong PIN. Nothing was changed.';$('pin').value='';$('pin').focus()}})}
+async function save(fn,m,u){if(m!=='Undone'&&!await askPin()){draw();return false}try{await fn();if(m)toast(m,u);return true}catch(e){toast('That could not be saved. Please try again.');return false}}
+$('undo').onclick=()=>{const u=undoOp;$('toast').hidden=true;if(u)save(u,'Undone')};
+const pick=()=>{try{localStorage.setItem('mfl-pick',JSON.stringify(sel))}catch{}draw()};
+$('ta').onchange=e=>{const v=e.target.value;if(v===sel.b)sel.b=sel.a;sel.a=v;pick()};
+$('tb').onchange=e=>{const v=e.target.value;if(v===sel.a)sel.a=sel.b;sel.b=v;pick()};
+$('dt').onchange=()=>{dtSet=!!$('dt').value;draw()};
+$('swap').onclick=()=>{[sel.a,sel.b]=[sel.b,sel.a];pick()};
+$('teams').onchange=e=>{const d=e.target.dataset,id=d.w,t=teams.find(x=>x.id===id);if(!t)return;const ref=db.doc('teams/'+id);
+ const v=e.target.value.trim(),n=v?Number(v):0;if(v&&(!Number.isInteger(n)||n<1||n>100000)){$('te').textContent='Women students must be a whole number of 1 or more.';return}
+ $('te').textContent='';const old={women:t.women||0,src:t.src||''};save(()=>ref.update({women:n,src:n?'Your figure':'Unknown, so treated as average'}),t.name+' updated',()=>ref.update(old)).then(ok=>{if(!ok){const i=document.querySelector(`[data-w="${CSS.escape(id)}"]`);if(i)i.value=old.women||''}})};
+$('tf').onsubmit=async e=>{e.preventDefault();const name=$('nn').value.trim(),w=$('nw').value.trim(),n=w?Number(w):0,id=name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+ const bad=!id?'Type a team name first.':teams.some(t=>t.id===id)?'That team is already here.':w&&(!Number.isInteger(n)||n<1)?'Women students must be a whole number of 1 or more.':'';$('te').textContent=bad;if(bad)return;
+ const after=$('na').value;const ref=db.doc('teams/'+id);if(await save(()=>ref.set({name,...(after?{after}:{}),women:n,src:n?'Your figure':'Unknown, so treated as average',order:Date.now()}),name+' added',()=>ref.delete()))($('tf').reset(),$('na').value='')};
+function fillBreak(){if($('bf').contains(document.activeElement))return;$('b3').value=Math.round(M.brk.keep*100);
+ $('bt').innerHTML=teams.map((t,i)=>{const b=brkOf(M,t.id),d=BD.teams[t.id],n=esc(t.name),own=!d||d.from!==b.from||d.to!==b.to;return`<div class="bt"><b>${n}</b><label for="bf${i}">First day<input id="bf${i}" type="date" value="${b.from}"></label><label for="bl${i}">Last day<input id="bl${i}" type="date" value="${b.to}"></label><small>${own?(M.brk.teams[t.id]?'Your dates.':'No dates yet, so MIT’s are used.'):esc(BN[t.id])}</small></div>`}).join('')}
+$('bf').onsubmit=async e=>{e.preventDefault();const k=$('b3').value.trim(),n=Number(k),ok=/^20\d\d-\d\d-\d\d$/,R=teams.map((t,i)=>({t,from:$('bf'+i).value,to:$('bl'+i).value})),w=R.find(q=>!ok.test(q.from)||!ok.test(q.to)),z=R.find(q=>q.to<q.from);
+ const bad=w?'Choose both dates for '+w.t.name+'.':z?'The last day must be after the first day for '+z.t.name+'.':k===''||!(n>=0&&n<=100)?'Growth kept must be from 0 to 100.':'';$('be').textContent=bad;if(bad)return;
+ const old=structuredClone(M.brk),ref=db.doc('settings/break');document.activeElement?.blur();await save(()=>ref.set({keep:n/100,from:old.from,to:old.to,teams:Object.fromEntries(R.map(q=>[q.t.id,{from:q.from,to:q.to}]))}),'Breaks saved',()=>ref.set(old))};
+function endEdit(){edit=null;$('mf').reset();$('ma').value=$('mb').value='';$('ms').textContent='Add result';$('mc').hidden=true;$('me').textContent=''}
+$('mc').onclick=endEdit;
+$('mf').onsubmit=async e=>{e.preventDefault();const date=$('md').value,a=$('ma').value,b=$('mb').value,x=$('ga').value,y=$('gb').value,ga=Number(x),gb=Number(y),ok=v=>Number.isInteger(v)&&v>=0&&v<=30;
+ const bad=!/^20\d\d-\d\d-\d\d$/.test(date)?'Choose the date the match was played.':!a||!b?'Choose both teams.':a===b?'Choose two different teams.':x===''||y===''||!ok(ga)||!ok(gb)?'Goals must be whole numbers from 0 to 30.':'';$('me').textContent=bad;if(bad)return;
+ const old=edit&&games.find(g=>g.id===edit),id=edit||'m'+Date.now(),ref=db.doc('matches/'+id),strip=({id,...r})=>r;
+ if(await save(()=>ref.set({a,b,ga,gb,date,out:$('mo').value,order:old?old.order:Date.now()}),old?'Result changed':'Result added',old?()=>ref.set(strip(old)):()=>ref.delete()))endEdit()};
+$('games').onclick=e=>{const d=e.target.dataset,g=games.find(x=>x.id===(d.e||d.d));if(!g)return;
+ if(d.d){const{id,...r}=g,ref=db.doc('matches/'+id);if(edit===id)endEdit();save(()=>ref.delete(),'Result deleted',()=>ref.set(r));return}
+ edit=g.id;$('md').value=g.date||'';$('mo').value=g.out||'';$('ma').value=g.a;$('mb').value=g.b;$('ga').value=g.ga;$('gb').value=g.gb;$('ms').textContent='Save change';$('mc').hidden=false;$('mf').scrollIntoView({block:'center'});$('ga').focus()};
+const F=['mo','dt','b3','md','ma','mb','ga','gb','nn','nw','na'];
+function putBack(){if(!restore||!gotT||!gotG)return;const r=restore;restore=null;for(const k of F)if(r.v?.[k])$(k).value=r.v[k];if(r.edit&&games.some(g=>g.id===r.edit)){edit=r.edit;$('ms').textContent='Save change';$('mc').hidden=false}}
+async function start(d){
+ if(d?.sel)sel=d.sel;restore=d||null;dtSet=!!d?.dtSet;
+ window.claude?.hot?.snapshot?.(()=>({sel,edit,dtSet,v:Object.fromEntries(F.map(k=>[k,$(k).value]))}));
+ const fail=()=>{if(!(gotT&&gotG))$('hero').innerHTML='<p class="sub" style="margin-top:60px">The results could not be loaded. Check that you are signed in to Claude, then reload this page.</p>',$('is').textContent='The results could not be loaded. Reload this page to try again.'};
+ const tm=setTimeout(fail,10000);
+ try{db=await window.claude?.use('db')}catch{}
+ if(!db){fail();return}
+ const rd=s=>s.docs.map(x=>({...x.data(),id:x.id})).sort((a,b)=>(a.order||0)-(b.order||0));
+ const got=()=>{if(gotT&&gotG)clearTimeout(tm);draw();putBack()};
+ const emptyCache=s=>!s.docs.length&&s.metadata?.fromCache;
+ db.collection('settings').onSnapshot(s=>{const d=s.docs.find(x=>x.id==='break')?.data();if(d&&d.from&&d.to&&d.to>=d.from&&d.keep>=0&&d.keep<=1){const g=v=>v&&v.from&&v.to&&v.to>=v.from;M.brk={keep:+d.keep,from:d.from,to:d.to,teams:{...BD.teams,...Object.fromEntries(Object.entries(d.teams||{}).filter(q=>g(q[1])))}}}fillBreak();draw()},()=>{});
+ db.collection('teams').onSnapshot(s=>{if(emptyCache(s))return;teams=rd(s);gotT=true;fillBreak();got()},fail);
+ db.collection('matches').onSnapshot(s=>{if(emptyCache(s))return;games=rd(s).sort((a,b)=>(a.date||'').localeCompare(b.date||'')||(a.order||0)-(b.order||0));gotG=true;got()},fail);
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
