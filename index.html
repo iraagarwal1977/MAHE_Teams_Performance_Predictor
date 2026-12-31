@@ -72,7 +72,7 @@ dialog{background:var(--bg);color:var(--ink);border:1px solid var(--acc);border-
 <main id="v4" hidden><section class="band"><div class="in"><h2 id="bh">MIT B only</h2>
 <form id="cf" novalidate style="max-width:340px"><label for="ac">MIT B access code<input id="ac" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></label><button class="go" id="ao">Open</button><p class="err" id="ae" role="alert"></p></form>
 <div id="bb" hidden><p id="bs"></p><label for="bw" style="max-width:180px;margin:0 0 14px">Weeks until the match<input id="bw" type="number" min="1" max="52" value="8" inputmode="numeric"></label><div id="bo"></div>
-<p class="dim" style="margin-top:14px">Overcoming a team means having a higher rating than it. Growth rates rest on only 2 or 3 matches a team, so these numbers can change a lot after the next match.</p></div></div></section></main>
+<p class="dim" style="margin-top:14px">The practices a week needed for a higher rating than each team by the match. Extra is on top of the usual 3. Growth rates rest on only 2 or 3 matches a team, so these numbers can change a lot after the next match.</p></div></div></section></main>
 <div id="tip" hidden></div>
 <dialog id="pd" aria-labelledby="ph"><form id="pf" novalidate><h2 id="ph">Enter the PIN</h2><label for="pin">6-digit PIN, needed for any change<input id="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off"></label><p class="err" id="pe" role="alert"></p><div class="pb"><button class="go" id="po">Save change</button><button type="button" id="px">Cancel</button></div></form></dialog>
 <div id="toast" role="status" hidden><span id="tt"></span><button id="undo" type="button">Undo</button></div>
@@ -348,19 +348,19 @@ function drawLine(f){
 }
 const gone=g=>g.out?'. '+(g.out==='ab'?'Both teams':nm(g.out==='a'?g.a:g.b))+' without a key player, so it counts half':'';
 let squad=[],openB=false;
-const PW=3,two=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2);
+const PW=3;
 function practices(me,them,weeks){
- const gap=them.r-me.r,a=me.wk.g/PW,b=(them.wk?.g??0)/PW,pace=a-b,need=(gap/(weeks*PW))+b;
- if(gap<0)return{n:0,b,caught:pace<0?Math.floor(gap/pace)+1:null};
- return pace>0?{n:Math.floor(gap/pace)+1,b}:{n:null,b,need:Math.floor(need*100+1e-9)/100+.01}}
+ const gap=them.r-me.r,a=me.wk.g/PW,b=(them.wk?.g??0)/PW,pace=a-b,togo=gap+b*PW*weeks;
+ const week=togo<0?PW:a>0?Math.max(PW,Math.floor(togo/(a*weeks))+1):null;
+ return{week,ahead:gap<0,caught:gap<0&&pace<0?Math.floor(gap/pace)+1:null,after:gap>=0&&pace>0?Math.floor(gap/pace)+1:null}}
 function drawB(){
  $('bh').textContent=openB?'Practices to overcome each team':'MIT B only';$('cf').hidden=openB;$('bb').hidden=!openB;if(!openB){$('bo').innerHTML=$('bs').textContent='';return}
  const me=squad.find(t=>t.id==='mit-b');
  if(!me?.wk){$('bs').textContent='MIT B needs two results before this can be worked out.';$('bo').innerHTML='';return}
  const w=Math.max(1,Math.min(52,Math.round(+$('bw').value)||8)),pl=(n,s)=>n+' '+s+(n===1?'':'s');
- $('bs').textContent=`MIT B is rated ${Math.round(me.r)} and gains ${two(me.wk.g/PW)} points a practice. Every team is counted at ${PW} practices a week.`;
- $('bo').innerHTML=`<table class="rk"><thead><tr><th></th><th>Team</th><th>Rating now</th><th>Their gain a practice</th><th>Practices MIT B needs</th></tr></thead><tbody>${squad.filter(t=>t!==me).map((t,i)=>{const q=practices(me,t,w);
-  return`<tr><td>${i+1}</td><td>${esc(t.name)}</td><td>${Math.round(t.r)}</td><td>${t.wk?two(q.b):'<small>Not known, counted as 0</small>'}</td><td>${q.n===0?`<b class="rr">0</b><small>Already ahead${q.caught?', but they pass MIT B after '+pl(q.caught,'practice'):''}</small>`:q.n?`<b class="rr">${q.n}</b><small>within ${pl(Math.ceil(q.n/PW),'week')}</small>`:`<b>Not at this pace</b><small>Needs ${two(q.need)} a practice to do it in ${w*PW} practices</small>`}</td></tr>`}).join('')}</tbody></table>`}
+ $('bs').textContent=`MIT B is rated ${Math.round(me.r)}. Other teams are counted at ${PW} practices a week, and each MIT B practice at what it has been worth so far.`;
+ $('bo').innerHTML=`<table class="rk"><thead><tr><th></th><th>Team</th><th>Rating now</th><th>Practices a week</th><th>Extra a week</th></tr></thead><tbody>${squad.filter(t=>t!==me).map((t,i)=>{const q=practices(me,t,w);
+  return`<tr><td>${i+1}</td><td>${esc(t.name)}</td><td>${Math.round(t.r)}</td><td>${q.week??'–'}</td><td>${q.week==null?'<small>MIT B is not gaining from practice yet</small>':`<b class="rr">${q.week-PW}</b><small>${q.week>PW?q.week*w+' practices in '+pl(w,'week'):q.ahead?'Already ahead'+(q.caught?', but they pass MIT B after '+pl(q.caught,'practice')+' at '+PW+' a week':''):'Ahead after '+pl(q.after,'practice')}</small>`}</td></tr>`}).join('')}</tbody></table>`}
 function drawUp(f){
  const sp=t=>{const b=brkOf(M,t.id),l=Math.max(...games.filter(g=>g.date&&(g.a===t.id||g.b===t.id)).map(g=>day(g.date)));return b&&l<=day(b.to)?{...b,l}:null},end=f.last==null?null:iso(Math.max(f.last+30,...teams.map(t=>sp(t)?day(sp(t).to)+15:0))),fe=f.at(end),now=f.at(today()),hit=teams.some(t=>sp(t)&&today()>=sp(t).from);
  const T=teams.map((t,i)=>{let ms=games.filter(g=>f.before[g.id]&&(g.a===t.id||g.b===t.id)).map(g=>{const q=predict(f.before[g.id],g.a,g.b),z=predict(plain(f,f.before[g.id]),g.a,g.b),h=g.a===t.id,my=h?g.ga:g.gb,op=h?g.gb:g.ga,e=h?q.e1:q.e2,o=h?q.e2:q.e1;
